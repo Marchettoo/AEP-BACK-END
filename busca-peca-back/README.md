@@ -387,3 +387,85 @@ MIT
 🌐 API: http://localhost:3000/api/v1  
 📧 Fornecedor teste: `fornecedor@example.com` / `demo123`  
 📦 Postman Collection: `postman_collection.json`
+
+
+
+
+
+🚀 Guia de Configuração: Backend e Integração Mobile
+Este guia contém as instruções passo a passo para configurar o ambiente de desenvolvimento usando WSL2, Docker e a exposição da API via túnel para testes em aplicações mobile (Expo).
+
+📋 Pré-requisitos
+Certifique-se de que você possui:
+
+WSL2 (Windows Subsystem for Linux) instalado e ativo.
+
+Docker Desktop (com integração para WSL2 ativada).
+
+Node.js instalado (versão 18 ou superior).
+
+NPM ou Yarn.
+
+🛠️ Passo a Passo
+1. Banco de Dados (Docker)
+O banco de dados utiliza Docker para isolamento.
+
+Abra o terminal na pasta raiz do projeto.
+
+Inicie os serviços com:
+
+Bash
+docker compose up -d
+Verifique se o contêiner está rodando: docker ps. O banco deve aparecer como "healthy".
+
+2. Configuração do Back-end
+Para evitar erros de Bad Gateway e garantir a conexão, seguimos estas etapas:
+
+Dependências: Instale as bibliotecas necessárias:
+
+Bash
+npm install
+Variáveis de Ambiente: Certifique-se de que o seu arquivo .env aponta para o banco correto no Docker:
+
+Snippet de código
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/busca_peca?schema=public"
+Executar Servidor: O servidor deve ser configurado para escutar o host 0.0.0.0 (essencial para o túnel funcionar no WSL). Verifique se no seu server.ts existe:
+
+TypeScript
+app.listen(PORT, '0.0.0.0', () => { ... });
+Iniciar:
+
+Bash
+npm run dev
+3. Exposição via Túnel (LocalTunnel)
+Para acessar a API local pelo Expo Snack, precisamos de uma ponte pública:
+
+Abra um novo terminal (deixe o do servidor aberto).
+
+Rode o comando:
+
+Bash
+npx localtunnel --port 3000
+O terminal retornará uma URL (ex: https://abcd-1234.loca.lt). Copie esta URL.
+
+4. Integração com o Front-end
+No seu App.js ou serviço de consumo da API, use a URL gerada pelo túnel:
+
+Dica: Adicione o header Bypass-Tunnel-Reminder: true nas requisições axios para evitar a página de aviso do LocalTunnel.
+
+🐞 Dicas de Troubleshooting (Solução de Problemas)
+Se algo não funcionar, verifique esta lista antes:
+
+Erro 502 Bad Gateway: O seu servidor provavelmente não está escutando no 0.0.0.0. Verifique o arquivo server.ts.
+
+Dados vazios (Array []):
+
+Verifique se o banco de dados tem dados reais usando o Prisma Studio:
+
+Bash
+npx prisma studio
+Se estiver vazio, insira manualmente um registro pelo Prisma Studio ou rode o npm run prisma:seed.
+
+Estrutura do JSON: Se a API retorna success, mas o App diz "Nenhum dado encontrado", verifique o caminho do objeto. Geralmente, o acesso correto é resultado.data.data.parts.
+
+Túnel parou: O localtunnel é uma conexão viva. Se você fechar o terminal, a URL morre. Sempre que reiniciar o túnel, a URL muda e precisa ser atualizada no código.
